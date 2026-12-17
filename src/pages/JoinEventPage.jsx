@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getCurrentUser, joinEvent } from '../api.js';
+import { useToast } from '../components/Toast.jsx';
 
 // Invite links look like:  /join/<eventId>?code=<INVITECODE>
 // The /join page (no event id) accepts a pasted link, or "eventId CODE".
@@ -30,11 +31,11 @@ export default function JoinEventPage() {
   const { eventId: eventIdFromUrl } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [name, setName] = useState('');
   const [inviteCode, setInviteCode] = useState(searchParams.get('code') || '');
   const [linkInput, setLinkInput] = useState('');
-  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const autoJoined = useRef(false);
 
@@ -51,16 +52,16 @@ export default function JoinEventPage() {
   }, []);
 
   async function doJoin(targetEventId, code, displayName) {
-    setError('');
     setSaving(true);
     try {
       const result = await joinEvent(targetEventId, {
         inviteCode: code,
         name: displayName,
       });
+      toast.success('You joined the event.');
       navigate(`/event/${result.eventId}`);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
       setSaving(false);
     }
   }
@@ -76,10 +77,9 @@ export default function JoinEventPage() {
 
   function onOpenLink(e) {
     e.preventDefault();
-    setError('');
     const { eventId, inviteCode: code } = parseInviteInput(linkInput);
     if (!eventId) {
-      setError('Paste the full invite link your friend sent you.');
+      toast.error('Paste the full invite link your friend sent you.');
       return;
     }
     const params = code ? `?code=${encodeURIComponent(code)}` : '';
@@ -101,7 +101,6 @@ export default function JoinEventPage() {
           Paste the invite link your friend sent you (it looks like
           /join/…?code=…).
         </p>
-        {error ? <p className="banner banner-error">{error}</p> : null}
         <form className="stack" onSubmit={onOpenLink}>
           <label>
             Invite link
@@ -109,6 +108,7 @@ export default function JoinEventPage() {
               value={linkInput}
               onChange={(e) => setLinkInput(e.target.value)}
               placeholder="http://localhost:5173/join/abc123?code=A1B2C3D4"
+              required
             />
           </label>
           <button className="btn btn-primary" type="submit">
@@ -124,12 +124,11 @@ export default function JoinEventPage() {
     <section className="card">
       <h2>Join event</h2>
       <p className="muted">You are signed in. Confirm your name and join.</p>
-      {error ? <p className="banner banner-error">{error}</p> : null}
       {saving ? <p className="muted">Joining…</p> : null}
       <form className="stack" onSubmit={onSubmit}>
         <label>
           Your name (members will see this)
-          <input value={name} onChange={(e) => setName(e.target.value)} />
+          <input value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label>
           Invite code
@@ -137,6 +136,7 @@ export default function JoinEventPage() {
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value)}
             placeholder="From the invite link"
+            required
           />
         </label>
         <button className="btn btn-primary" type="submit" disabled={saving}>

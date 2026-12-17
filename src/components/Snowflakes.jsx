@@ -1,9 +1,9 @@
-const FLAKES = Array.from({ length: 18 }, (_, i) => ({
+const FLAKES = Array.from({ length: 14 }, (_, i) => ({
   id: i,
-  left: `${(i * 17) % 100}%`,
-  delay: `${(i % 8) * 0.7}s`,
-  duration: `${8 + (i % 6)}s`,
-  size: `${12 + (i % 5) * 4}px`,
+  left: `${(i * 23) % 100}%`,
+  delay: `${(i % 7) * 1.1}s`,
+  duration: `${11 + (i % 5) * 2}s`,
+  size: `${11 + (i % 4) * 3}px`,
 }));
 
 export default function Snowflakes() {

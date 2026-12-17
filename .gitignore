@@ -156,3 +156,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local screenshot output from smoke-test scripts
+.shots

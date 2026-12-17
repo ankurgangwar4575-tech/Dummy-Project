@@ -6,15 +6,19 @@ import {
   getMyWishlist,
   updateWishlistItem,
 } from '../api.js';
+import EmptyState from '../components/EmptyState.jsx';
+import { SkeletonLines } from '../components/Skeleton.jsx';
+import { useToast } from '../components/Toast.jsx';
 
 export default function WishlistPage() {
   const { eventId } = useParams();
+  const toast = useToast();
   const [items, setItems] = useState([]);
   const [newText, setNewText] = useState('');
-  const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editingText, setEditingText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     const list = await getMyWishlist(eventId);
@@ -23,41 +27,42 @@ export default function WishlistPage() {
 
   useEffect(() => {
     setLoading(true);
+    setLoadError('');
     load()
-      .catch((err) => setError(err.message))
+      .catch((err) => setLoadError(err.message))
       .finally(() => setLoading(false));
   }, [eventId]);
 
   async function onAdd(e) {
     e.preventDefault();
-    setError('');
     try {
       const list = await addWishlistItem(eventId, newText);
       setItems(list);
       setNewText('');
+      toast.success('Added to your wishlist.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   }
 
   async function onSaveEdit(itemId) {
-    setError('');
     try {
       const list = await updateWishlistItem(eventId, itemId, editingText);
       setItems(list);
       setEditingId(null);
+      toast.success('Item updated.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   }
 
   async function onDelete(itemId) {
-    setError('');
     try {
       const list = await deleteWishlistItem(eventId, itemId);
       setItems(list);
+      toast.success('Item removed.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   }
 
@@ -65,11 +70,17 @@ export default function WishlistPage() {
     <section className="card">
       <h2>My wishlist</h2>
       <p className="muted">Only you and the person who draws you will see this after the reveal.</p>
-      {error ? <p className="banner banner-error">{error}</p> : null}
-      {loading ? <p className="muted">Loading your wishlist…</p> : null}
 
-      {!loading && items.length === 0 ? (
-        <p className="empty">Your list is empty. Add a gift idea below.</p>
+      {loading ? (
+        <SkeletonLines lines={4} />
+      ) : loadError ? (
+        <EmptyState icon="snow" title="Could not load wishlist">
+          {loadError}
+        </EmptyState>
+      ) : items.length === 0 ? (
+        <EmptyState icon="gift" title="Your list is empty">
+          Add a gift idea below — keep it secret until the reveal.
+        </EmptyState>
       ) : (
         <div className="stack">
           {items.map((item) => (
@@ -100,7 +111,7 @@ export default function WishlistPage() {
                   >
                     Edit
                   </button>
-                  <button className="btn btn-secondary btn-small" type="button" onClick={() => onDelete(item.id)}>
+                  <button className="btn btn-danger btn-small" type="button" onClick={() => onDelete(item.id)}>
                     Delete
                   </button>
                 </>
@@ -117,6 +128,7 @@ export default function WishlistPage() {
             value={newText}
             onChange={(e) => setNewText(e.target.value)}
             placeholder="A red mug"
+            required
           />
         </label>
         <button className="btn btn-primary" type="submit">
