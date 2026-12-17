@@ -5,6 +5,7 @@ import { createEvent } from '../api.js';
 export default function CreateEventPage() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
+  const [yourName, setYourName] = useState('');
   const [budget, setBudget] = useState('1500');
   const [date, setDate] = useState('2026-12-25');
   const [error, setError] = useState('');
@@ -15,7 +16,7 @@ export default function CreateEventPage() {
     setError('');
     setSaving(true);
     try {
-      const event = await createEvent({ name, budget, date });
+      const event = await createEvent({ name, budget, date, organizerName: yourName });
       navigate(`/event/${event.eventId}`);
     } catch (err) {
       setError(err.message);
@@ -36,6 +37,14 @@ export default function CreateEventPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Office friends 2026"
+          />
+        </label>
+        <label>
+          Your name (members will see this)
+          <input
+            value={yourName}
+            onChange={(e) => setYourName(e.target.value)}
+            placeholder="What should friends call you?"
           />
         </label>
         <label>

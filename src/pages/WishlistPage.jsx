@@ -14,6 +14,7 @@ export default function WishlistPage() {
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editingText, setEditingText] = useState('');
+  const [loading, setLoading] = useState(true);
 
   async function load() {
     const list = await getMyWishlist(eventId);
@@ -21,7 +22,10 @@ export default function WishlistPage() {
   }
 
   useEffect(() => {
-    load().catch((err) => setError(err.message));
+    setLoading(true);
+    load()
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, [eventId]);
 
   async function onAdd(e) {
@@ -62,8 +66,9 @@ export default function WishlistPage() {
       <h2>My wishlist</h2>
       <p className="muted">Only you and the person who draws you will see this after the reveal.</p>
       {error ? <p className="banner banner-error">{error}</p> : null}
+      {loading ? <p className="muted">Loading your wishlist…</p> : null}
 
-      {items.length === 0 ? (
+      {!loading && items.length === 0 ? (
         <p className="empty">Your list is empty. Add a gift idea below.</p>
       ) : (
         <div className="stack">

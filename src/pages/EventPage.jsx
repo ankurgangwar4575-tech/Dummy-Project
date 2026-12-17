@@ -121,6 +121,10 @@ export default function EventPage() {
           Budget ₹{event.budget} · {event.date} · Status: {event.status}
         </p>
         <p className="muted">Invite code: {event.inviteCode}</p>
+        <p className="muted" style={{ wordBreak: 'break-all' }}>
+          Invite link:{' '}
+          {`${window.location.origin}/join/${eventId}?code=${event.inviteCode}`}
+        </p>
         <div className="row">
           <Link className="btn btn-primary half" to={`/event/${eventId}/wishlist`}>
             My wishlist
