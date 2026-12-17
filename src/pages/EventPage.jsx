@@ -8,9 +8,68 @@ import {
   getEvent,
   listMembers,
 } from '../api.js';
+import EmptyState from '../components/EmptyState.jsx';
+import { SkeletonCard } from '../components/Skeleton.jsx';
+import { useToast } from '../components/Toast.jsx';
+
+const AVATAR_COLORS = 6;
+
+function avatarIndex(userId) {
+  let hash = 0;
+  for (const ch of String(userId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return hash % AVATAR_COLORS;
+}
+
+function initials(name) {
+  const parts = String(name || '?').trim().split(/\s+/);
+  const first = parts[0]?.[0] || '?';
+  const second = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return (first + second).toUpperCase();
+}
+
+function Avatar({ userId, name }) {
+  return (
+    <span
+      className={`avatar avatar-${avatarIndex(userId)}`}
+      aria-hidden="true"
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+function CopyInviteButton({ text }) {
+  const [copied, setCopied] = useState(false);
+
+  async function onCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  }
+
+  return (
+    <button
+      type="button"
+      className={`btn btn-ghost btn-small copy-btn ${copied ? 'is-copied' : ''}`}
+      onClick={onCopy}
+    >
+      {copied ? 'Copied' : 'Copy link'}
+    </button>
+  );
+}
 
 export default function EventPage() {
   const { eventId } = useParams();
+  const toast = useToast();
   const [user, setUser] = useState(null);
   const [event, setEvent] = useState(null);
   const [members, setMembers] = useState([]);
@@ -18,9 +77,9 @@ export default function EventPage() {
   const [personB, setPersonB] = useState('');
   const [dropoutId, setDropoutId] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     const [current, ev, list] = await Promise.all([
@@ -34,9 +93,11 @@ export default function EventPage() {
   }
 
   useEffect(() => {
-    setError('');
-    setMessage('');
-    load().catch((err) => setError(err.message));
+    setLoading(true);
+    setLoadError('');
+    load()
+      .catch((err) => setLoadError(err.message))
+      .finally(() => setLoading(false));
   }, [eventId]);
 
   const isOrganizer = user && event && user.userId === event.organizerId;
@@ -48,84 +109,89 @@ export default function EventPage() {
 
   async function onAddPair(e) {
     e.preventDefault();
-    setError('');
-    setMessage('');
     setBusy(true);
     try {
       await addExclusion(eventId, personA, personB);
       setPersonA('');
       setPersonB('');
       await load();
-      setMessage('Not-allowed pair saved.');
+      toast.success('Not-allowed pair saved.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setBusy(false);
     }
   }
 
   async function onDraw() {
-    setError('');
-    setMessage('');
     setBusy(true);
     try {
       await drawEvent(eventId);
       await load();
-      setMessage('Draw complete. Each person can now open Reveal to see only their match.');
+      toast.success('Draw complete. Each person can now open Reveal to see only their match.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setBusy(false);
     }
   }
 
   async function confirmDropout() {
-    setError('');
-    setMessage('');
     setBusy(true);
     try {
       const result = await dropoutMember(eventId, dropoutId);
       setShowConfirm(false);
       setDropoutId('');
       await load();
-      setMessage(result.message);
+      toast.success(result.message);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
       setShowConfirm(false);
     } finally {
       setBusy(false);
     }
   }
 
-  if (!event && !error) {
+  if (loading && !event) {
     return (
-      <section className="card">
-        <p className="muted">Loading event…</p>
-      </section>
+      <>
+        <SkeletonCard />
+        <SkeletonCard />
+      </>
     );
   }
 
   if (!event) {
     return (
       <section className="card">
-        <p className="banner banner-error">{error}</p>
+        <EmptyState icon="snow" title="Could not load event">
+          {loadError || 'Something went wrong.'}
+        </EmptyState>
       </section>
     );
   }
 
+  const inviteLink = `${window.location.origin}/join/${eventId}?code=${event.inviteCode}`;
+
   return (
     <>
       <section className="card">
-        <h2>{event.name}</h2>
-        <p className="muted">
-          Budget ₹{event.budget} · {event.date} · Status: {event.status}
-        </p>
-        <p className="muted">Invite code: {event.inviteCode}</p>
-        <p className="muted" style={{ wordBreak: 'break-all' }}>
-          Invite link:{' '}
-          {`${window.location.origin}/join/${eventId}?code=${event.inviteCode}`}
-        </p>
-        <div className="row">
+        <div className="event-head">
+          <div>
+            <h2>{event.name}</h2>
+            <p className="muted">
+              Budget ₹{event.budget} · {event.date}
+            </p>
+          </div>
+          <span className={`badge ${event.status === 'drawn' ? 'badge-drawn' : 'badge-open'}`}>
+            {event.status === 'drawn' ? 'Drawn' : 'Open'}
+          </span>
+        </div>
+        <div className="invite-box" style={{ marginTop: 12 }}>
+          <span className="invite-link">{inviteLink}</span>
+          <CopyInviteButton text={inviteLink} />
+        </div>
+        <div className="row" style={{ marginTop: 14 }}>
           <Link className="btn btn-primary half" to={`/event/${eventId}/wishlist`}>
             My wishlist
           </Link>
@@ -135,20 +201,22 @@ export default function EventPage() {
         </div>
       </section>
 
-      {error ? <p className="banner banner-error">{error}</p> : null}
-      {message ? <p className="banner banner-ok">{message}</p> : null}
-
       <section className="card">
         <h3>Members</h3>
         {activeMembers.length === 0 ? (
-          <p className="empty">Nobody has joined yet. Share the invite code.</p>
+          <EmptyState icon="users" title="No members yet">
+            Share the invite link so friends can join your circle.
+          </EmptyState>
         ) : (
           <ul className="member-list">
             {members.map((m) => (
               <li key={m.userId}>
-                <span>
-                  {m.name}
-                  {m.userId === event.organizerId ? ' (organizer)' : ''}
+                <span className="member-name">
+                  <Avatar userId={m.userId} name={m.name} />
+                  <span className="who">
+                    {m.name}
+                    {m.userId === event.organizerId ? ' (organizer)' : ''}
+                  </span>
                 </span>
                 <span className={m.active ? 'pill' : 'pill pill-quiet'}>
                   {m.active ? 'Active' : 'Dropped out'}
@@ -164,21 +232,28 @@ export default function EventPage() {
           <h3>Not-allowed pairs</h3>
           <p className="muted">Pick two people who must not give to each other, for example a couple.</p>
           {event.exclusions.length === 0 ? (
-            <p className="empty">No not-allowed pairs yet.</p>
+            <EmptyState icon="lock" title="No pairs yet">
+              Everyone can draw anyone until you add a pair.
+            </EmptyState>
           ) : (
             <ul className="member-list">
               {event.exclusions.map(([a, b]) => (
                 <li key={`${a}-${b}`}>
-                  {nameById[a] || a} and {nameById[b] || b}
+                  <span className="member-name">
+                    <Avatar userId={a} name={nameById[a]} />
+                    <span className="who">
+                      {nameById[a] || a} and {nameById[b] || b}
+                    </span>
+                  </span>
                 </li>
               ))}
             </ul>
           )}
           {event.status === 'open' ? (
-            <form className="stack" onSubmit={onAddPair} style={{ marginTop: 12 }}>
+            <form className="stack" onSubmit={onAddPair} style={{ marginTop: 14 }}>
               <label>
                 First person
-                <select value={personA} onChange={(e) => setPersonA(e.target.value)}>
+                <select value={personA} onChange={(e) => setPersonA(e.target.value)} required>
                   <option value="">Pick someone</option>
                   {activeMembers.map((m) => (
                     <option key={m.userId} value={m.userId}>
@@ -189,7 +264,7 @@ export default function EventPage() {
               </label>
               <label>
                 Second person
-                <select value={personB} onChange={(e) => setPersonB(e.target.value)}>
+                <select value={personB} onChange={(e) => setPersonB(e.target.value)} required>
                   <option value="">Pick someone</option>
                   {activeMembers.map((m) => (
                     <option key={m.userId} value={m.userId}>
@@ -250,9 +325,8 @@ export default function EventPage() {
             type="button"
             style={{ marginTop: 12 }}
             onClick={() => {
-              setError('');
               if (!dropoutId) {
-                setError('Pick the person who dropped out.');
+                toast.error('Pick the person who dropped out.');
                 return;
               }
               setShowConfirm(true);
@@ -266,14 +340,14 @@ export default function EventPage() {
 
       {showConfirm ? (
         <div className="modal-backdrop">
-          <div className="modal">
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Confirm dropout">
             <h3>Confirm dropout</h3>
             <p className="muted">
               Remove {nameById[dropoutId] || 'this person'} and reconnect the gift circle with as few
               changes as possible?
             </p>
             <div className="stack">
-              <button className="btn btn-secondary" type="button" onClick={confirmDropout} disabled={busy}>
+              <button className="btn btn-danger" type="button" onClick={confirmDropout} disabled={busy}>
                 Yes, remove them
               </button>
               <button className="btn btn-ghost" type="button" onClick={() => setShowConfirm(false)}>

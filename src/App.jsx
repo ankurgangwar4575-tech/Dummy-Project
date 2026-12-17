@@ -1,7 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
-import { Authenticator } from '@aws-amplify/ui-react';
 import '@aws-amplify/ui-react/styles.css';
 import { USE_FAKE } from './auth.js';
+import AuthScreen from './auth/AuthScreen.jsx';
 import Layout from './components/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import CreateEventPage from './pages/CreateEventPage.jsx';
@@ -34,9 +34,5 @@ export default function App() {
 
   // The Authenticator shows sign-up / email verification / sign-in when
   // signed out, and renders the whole app (every page) only when signed in.
-  return (
-    <Authenticator>
-      {() => <AppRoutes />}
-    </Authenticator>
-  );
+  return <AuthScreen>{() => <AppRoutes />}</AuthScreen>;
 }
