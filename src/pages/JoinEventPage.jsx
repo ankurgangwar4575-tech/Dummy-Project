@@ -1,40 +1,142 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { joinEvent } from '../api.js';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { getCurrentUser, joinEvent } from '../api.js';
+
+// Invite links look like:  /join/<eventId>?code=<INVITECODE>
+// The /join page (no event id) accepts a pasted link, or "eventId CODE".
+function parseInviteInput(text) {
+  const t = (text || '').trim();
+  if (!t) return { eventId: '', inviteCode: '' };
+
+  // Pasted link or URL: grab the id after /join/ and the ?code= param.
+  const idMatch = t.match(/\/join\/([^/?#\s]+)/);
+  const codeMatch = t.match(/[?&]code=([^&#\s]+)/i);
+  if (idMatch) {
+    return {
+      eventId: decodeURIComponent(idMatch[1]),
+      inviteCode: codeMatch ? decodeURIComponent(codeMatch[1]) : '',
+    };
+  }
+
+  // Or two plain values: "<eventId> <code>" (space or comma separated).
+  const parts = t.split(/[\s,]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return { eventId: parts[0], inviteCode: parts[1] };
+  }
+  return { eventId: parts[0] || '', inviteCode: '' };
+}
 
 export default function JoinEventPage() {
   const { eventId: eventIdFromUrl } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [eventId, setEventId] = useState(eventIdFromUrl || '');
+
+  const [name, setName] = useState('');
+  const [inviteCode, setInviteCode] = useState(searchParams.get('code') || '');
+  const [linkInput, setLinkInput] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const autoJoined = useRef(false);
 
-  async function onSubmit(e) {
-    e.preventDefault();
+  // Pre-fill the name from the signed-in account (email prefix if needed).
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) => {
+        const display = user.name && !user.name.includes('@')
+          ? user.name
+          : (user.email || user.name || '').split('@')[0];
+        setName((prev) => prev || display);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function doJoin(targetEventId, code, displayName) {
     setError('');
     setSaving(true);
     try {
-      const event = await joinEvent(eventId.trim());
-      navigate(`/event/${event.eventId}`);
+      const result = await joinEvent(targetEventId, {
+        inviteCode: code,
+        name: displayName,
+      });
+      navigate(`/event/${result.eventId}`);
     } catch (err) {
       setError(err.message);
-    } finally {
       setSaving(false);
     }
   }
 
+  // Came via /join/<eventId>?code=... -> join straight away, once the
+  // signed-in user's name is known. No extra screens, no re-login.
+  useEffect(() => {
+    if (!eventIdFromUrl || !inviteCode || !name || autoJoined.current) return;
+    autoJoined.current = true;
+    doJoin(eventIdFromUrl, inviteCode, name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventIdFromUrl, inviteCode, name]);
+
+  function onOpenLink(e) {
+    e.preventDefault();
+    setError('');
+    const { eventId, inviteCode: code } = parseInviteInput(linkInput);
+    if (!eventId) {
+      setError('Paste the full invite link your friend sent you.');
+      return;
+    }
+    const params = code ? `?code=${encodeURIComponent(code)}` : '';
+    navigate(`/join/${encodeURIComponent(eventId)}${params}`);
+  }
+
+  function onSubmit(e) {
+    e.preventDefault();
+    if (!eventIdFromUrl) return;
+    doJoin(eventIdFromUrl, inviteCode, name);
+  }
+
+  // ---- Mode 1: no event id -> ask for the invite link ----
+  if (!eventIdFromUrl) {
+    return (
+      <section className="card">
+        <h2>Join event</h2>
+        <p className="muted">
+          Paste the invite link your friend sent you (it looks like
+          /join/…?code=…).
+        </p>
+        {error ? <p className="banner banner-error">{error}</p> : null}
+        <form className="stack" onSubmit={onOpenLink}>
+          <label>
+            Invite link
+            <input
+              value={linkInput}
+              onChange={(e) => setLinkInput(e.target.value)}
+              placeholder="http://localhost:5173/join/abc123?code=A1B2C3D4"
+            />
+          </label>
+          <button className="btn btn-primary" type="submit">
+            Continue
+          </button>
+        </form>
+      </section>
+    );
+  }
+
+  // ---- Mode 2: event id in the URL -> confirm name + code, then join ----
   return (
     <section className="card">
       <h2>Join event</h2>
-      <p className="muted">Paste the invite code from your friend. Demo code: evt-friends-2026</p>
+      <p className="muted">You are signed in. Confirm your name and join.</p>
       {error ? <p className="banner banner-error">{error}</p> : null}
+      {saving ? <p className="muted">Joining…</p> : null}
       <form className="stack" onSubmit={onSubmit}>
+        <label>
+          Your name (members will see this)
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
         <label>
           Invite code
           <input
-            value={eventId}
-            onChange={(e) => setEventId(e.target.value)}
-            placeholder="evt-friends-2026"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            placeholder="From the invite link"
           />
         </label>
         <button className="btn btn-primary" type="submit" disabled={saving}>
