@@ -10,7 +10,7 @@
 - [1. Problem & Solution](#1-problem--solution)
 - [2. Architecture Overview](#2-architecture-overview)
 - [3. End-to-End Implementation & Approach](#3-end-to-end-implementation--approach)
-  - [Stage 1: Frontend UI & UX (`src/`)](#stage-1-frontend-ui--ux-src)
+  - [Stage 1: Frontend UI & UX (`frontend/src/`)](#stage-1-frontend-ui--ux-frontend-src)
   - [Stage 2: Secret Santa Draw Algorithm](#stage-2-secret-santa-draw-algorithm)
   - [Stage 3: Late Dropout Recovery Algorithm](#stage-3-late-dropout-recovery-algorithm)
   - [Stage 4: DynamoDB Single-Table Design & Data Access](#stage-4-dynamodb-single-table-design--data-access)
@@ -65,15 +65,15 @@ flowchart LR
 
 ## 3. End-to-End Implementation & Approach
 
-### Stage 1: Frontend UI & UX (`src/`)
-- Built a mobile-first React 19 SPA with routes in [App.jsx](src/App.jsx):
-  - `/` ([HomePage.jsx](src/pages/HomePage.jsx)) — overview, how-it-works guide, create/join CTAs, and demo mode entry.
-  - `/create` ([CreateEventPage.jsx](src/pages/CreateEventPage.jsx)) — create an exchange with name, organizer display name, budget (₹), and date.
-  - `/join` and `/join/:eventId` ([JoinEventPage.jsx](src/pages/JoinEventPage.jsx)) — supports pasting full invite links (`/join/<eventId>?code=<CODE>`) and auto-joining once signed in.
-  - `/event/:eventId` ([EventPage.jsx](src/pages/EventPage.jsx)) — copyable invite link, member list with deterministic avatars, organizer-only exclusion picker, draw trigger, and dropout confirmation modal.
-  - `/event/:eventId/wishlist` ([WishlistPage.jsx](src/pages/WishlistPage.jsx)) — add, edit, and delete personal gift ideas.
-  - `/event/:eventId/reveal` ([RevealPage.jsx](src/pages/RevealPage.jsx)) — interactive 3D tap-to-reveal flip card with confetti animation (respecting `prefers-reduced-motion`).
-- Polished UX with toast notifications ([Toast.jsx](src/components/Toast.jsx)), loading skeletons ([Skeleton.jsx](src/components/Skeleton.jsx)), and empty states ([EmptyState.jsx](src/components/EmptyState.jsx)).
+### Stage 1: Frontend UI & UX (`frontend/src/`)
+- Built a mobile-first React 19 SPA with routes in [App.jsx](frontend/src/App.jsx):
+  - `/` ([HomePage.jsx](frontend/src/pages/HomePage.jsx)) — overview, how-it-works guide, create/join CTAs, and demo mode entry.
+  - `/create` ([CreateEventPage.jsx](frontend/src/pages/CreateEventPage.jsx)) — create an exchange with name, organizer display name, budget (₹), and date.
+  - `/join` and `/join/:eventId` ([JoinEventPage.jsx](frontend/src/pages/JoinEventPage.jsx)) — supports pasting full invite links (`/join/<eventId>?code=<CODE>`) and auto-joining once signed in.
+  - `/event/:eventId` ([EventPage.jsx](frontend/src/pages/EventPage.jsx)) — copyable invite link, member list with deterministic avatars, organizer-only exclusion picker, draw trigger, and dropout confirmation modal.
+  - `/event/:eventId/wishlist` ([WishlistPage.jsx](frontend/src/pages/WishlistPage.jsx)) — add, edit, and delete personal gift ideas.
+  - `/event/:eventId/reveal` ([RevealPage.jsx](frontend/src/pages/RevealPage.jsx)) — interactive 3D tap-to-reveal flip card with confetti animation (respecting `prefers-reduced-motion`).
+- Polished UX with toast notifications ([Toast.jsx](frontend/src/components/Toast.jsx)), loading skeletons ([Skeleton.jsx](frontend/src/components/Skeleton.jsx)), and empty states ([EmptyState.jsx](frontend/src/components/EmptyState.jsx)).
 
 ### Stage 2: Secret Santa Draw Algorithm
 Implemented in [backend/draw.js](backend/draw.js) (standalone ES module) and [server/src/algorithms/secret-santa.js](server/src/algorithms/secret-santa.js) (Lambda CommonJS module):
@@ -101,7 +101,7 @@ Implemented in [server/src/repositories/](server/src/repositories/):
   - `applyDropoutUpdate` uses optimistic locking (`drawVersion = :expectedVersion`) inside a `TransactWriteCommand` to mark the member inactive, delete their `DRAW` row, update only affected `DRAW` rows, and bump `drawVersion`.
 
 ### Stage 5: Amazon Cognito Authentication
-Defined in [server/template.yaml](server/template.yaml) and integrated in [src/auth.js](src/auth.js) and [src/auth/AuthScreen.jsx](src/auth/AuthScreen.jsx):
+Defined in [server/template.yaml](server/template.yaml) and integrated in [auth.js](frontend/src/auth.js) and [AuthScreen.jsx](frontend/src/auth/AuthScreen.jsx):
 - **User Pool & Public App Client:** Configured with `UsernameAttributes: [email]`, `AutoVerifiedAttributes: [email]`, and `GenerateSecret: false` (safe for browser SPAs—zero secrets in frontend code).
 - **UI & Flows:** Uses `@aws-amplify/ui-react` `<Authenticator loginMechanisms={['email']} />` with custom Secret Santa branding, email verification (`confirmSignUp` 6-digit code), sign-in, forgot password, and sign-out.
 - **Session Handling:** `fetchAuthSession()` supplies the Cognito JWT ID token (`Authorization: Bearer <token>`) and extracts the user's identity from `payload.sub`.
@@ -114,7 +114,7 @@ Defined in [server/template.yaml](server/template.yaml) with 12 Lambda handlers 
 - **Least-Privilege IAM:** Read-only handlers receive `DynamoDBReadPolicy`, write handlers receive `DynamoDBCrudPolicy`, and `HealthFunction` receives no DynamoDB permissions.
 
 ### Stage 7: Frontend-to-API Adapter & UI Polish
-Implemented in [src/api.js](src/api.js), [src/api.real.js](src/api.real.js), and [src/api.fake.js](src/api.fake.js):
+Implemented in [api.js](frontend/src/api.js), [api.real.js](frontend/src/api.real.js), and [api.fake.js](frontend/src/api.fake.js):
 - **Adapter Pattern:** Pages import only from `src/api.js`. Setting `VITE_USE_FAKE=true` runs the app locally on `localStorage` mock data without AWS; otherwise, `api.real.js` calls the live API Gateway endpoints.
 - **Contract Translation:** `api.real.js` normalizes differences cleanly without cluttering UI components:
   - Translates `eventDate` ↔ `date` and `OPEN`/`DRAWN` ↔ `open`/`drawn`.
@@ -199,16 +199,16 @@ Dummy-Project/
 │   └── tests/
 │       ├── unit/                # 7 unit test suites
 │       └── security/            # privacy.test.js
-├── src/                         # React 19 + Vite frontend
-│   ├── auth/AuthScreen.jsx      # Branded Amplify Authenticator UI
-│   ├── components/              # Layout, Snowflakes, Toast, Skeleton, EmptyState
-│   ├── data/fakeData.js         # Seed data for demo mode
-│   ├── pages/                   # Home, CreateEvent, JoinEvent, Event, Wishlist, Reveal
-│   ├── api.js / api.real.js / api.fake.js
-│   └── auth.js                  # Amplify Auth configuration & token helpers
-├── .env.example                 # Frontend environment variable template
-├── package.json
-└── vite.config.js
+├── frontend/                    # React 19 + Vite frontend
+│   ├── src/auth/AuthScreen.jsx  # Branded Amplify Authenticator UI
+│   ├── src/components/          # Layout, Snowflakes, Toast, Skeleton, EmptyState
+│   ├── src/data/fakeData.js     # Seed data for demo mode
+│   ├── src/pages/               # Home, CreateEvent, JoinEvent, Event, Wishlist, Reveal
+│   ├── src/api.js / api.real.js / api.fake.js
+│   ├── src/auth.js              # Amplify Auth configuration & token helpers
+│   ├── .env.example             # Frontend environment variable template
+│   ├── package.json
+│   └── vite.config.js
 ```
 
 ---
@@ -235,9 +235,10 @@ npm test
 
 **Option A — Demo Mode (no AWS required):**
 ```bash
+cd frontend
 npm install
 ```
-Create `.env.local` with:
+Create `frontend/.env.local` with:
 ```env
 VITE_USE_FAKE=true
 ```
@@ -247,14 +248,14 @@ npm run dev
 ```
 
 **Option B — Connected to Live AWS Backend:**
-Create `.env.local` from [.env.example](.env.example):
+Create `frontend/.env.local` from [frontend/.env.example](frontend/.env.example):
 ```env
 VITE_API_URL=https://<api-id>.execute-api.<region>.amazonaws.com
 VITE_USER_POOL_ID=<your-user-pool-id>
 VITE_USER_POOL_CLIENT_ID=<your-app-client-id>
 VITE_USE_FAKE=
 ```
-Then run `npm run dev` (or `npm run build` to verify the production bundle).
+Run these commands from `frontend/`: `npm run dev` (or `npm run build` to verify the production bundle).
 
 ---
 
@@ -272,7 +273,7 @@ Note the CloudFormation outputs: `ApiBaseUrl`, `CognitoUserPoolId`, `CognitoClie
 
 ### 2. Deploy Frontend on AWS Amplify Hosting
 1. Connect this GitHub repository and select the `main` branch in **AWS Amplify**.
-2. Build settings: install with `npm ci`, build with `npm run build`, output directory `dist`.
+2. Build settings: set the Amplify app root/base directory to `frontend`, then install with `npm ci`, build with `npm run build`, and use output directory `dist`.
 3. Add environment variables in **Amplify Console → Environment variables**:
    - `VITE_API_URL`
    - `VITE_USER_POOL_ID`
