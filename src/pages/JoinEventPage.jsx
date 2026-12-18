@@ -95,8 +95,9 @@ export default function JoinEventPage() {
   // ---- Mode 1: no event id -> ask for the invite link ----
   if (!eventIdFromUrl) {
     return (
-      <section className="card">
-        <h2>Join event</h2>
+      <section className="card form-card">
+        <p className="eyebrow">You’re invited</p>
+        <h2>Join an event</h2>
         <p className="muted">
           Paste the invite link your friend sent you (it looks like
           /join/…?code=…).
@@ -121,8 +122,9 @@ export default function JoinEventPage() {
 
   // ---- Mode 2: event id in the URL -> confirm name + code, then join ----
   return (
-    <section className="card">
-      <h2>Join event</h2>
+    <section className="card form-card">
+      <p className="eyebrow">You’re invited</p>
+      <h2>Join an event</h2>
       <p className="muted">You are signed in. Confirm your name and join.</p>
       {saving ? <p className="muted">Joining…</p> : null}
       <form className="stack" onSubmit={onSubmit}>

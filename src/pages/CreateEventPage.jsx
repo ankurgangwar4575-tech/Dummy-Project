@@ -26,9 +26,10 @@ export default function CreateEventPage() {
   }
 
   return (
-    <section className="card">
-      <h2>Create event</h2>
-      <p className="muted">You will be the organizer. Friends can join with a link.</p>
+    <section className="card form-card">
+      <p className="eyebrow">Start a new circle</p>
+      <h2>Create your event</h2>
+      <p className="muted">You’ll be the organizer. Invite friends with one private link when you’re ready.</p>
       <form className="stack" onSubmit={onSubmit}>
         <label>
           Event name

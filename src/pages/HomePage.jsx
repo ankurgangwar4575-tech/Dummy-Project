@@ -39,29 +39,43 @@ const STEPS = [
 export default function HomePage() {
   return (
     <>
-      <section className="hero">
-        <h2>Christmas, even when you are in different cities.</h2>
-        <p className="tagline">Draw names. Keep secrets. Spread joy.</p>
-        <div className="row">
-          <Link className="btn btn-primary half" to="/create">
-            Create event
-          </Link>
-          <Link className="btn btn-secondary half" to="/join">
-            Join event
-          </Link>
+      <section className="hero hero-home">
+        <div className="hero-copy">
+          <p className="eyebrow">A more thoughtful Secret Santa</p>
+          <h2>Make Christmas magical, even from miles apart.</h2>
+          <p className="tagline">Draw names. Share wishlists. Keep surprises alive.</p>
+          <div className="row hero-actions">
+            <Link className="btn btn-primary half" to="/create">Create an event <span aria-hidden="true">→</span></Link>
+            <Link className="btn btn-secondary half" to="/join">Join with an invite</Link>
+          </div>
+          <p className="hero-proof"><span aria-hidden="true">✦</span> Private by design - even organizers cannot peek.</p>
+        </div>
+        <div className="hero-art" aria-hidden="true">
+          <span className="ornament ornament-one" />
+          <span className="ornament ornament-two" />
+          <div className="gift-illustration">
+            <span className="gift-bow" />
+            <span className="gift-ribbon-v" />
+            <span className="gift-ribbon-h" />
+            <span className="gift-tag">For you</span>
+          </div>
+          <span className="spark spark-one">✦</span><span className="spark spark-two">✦</span>
         </div>
       </section>
 
-      <section className="card">
-        <h3>How it works</h3>
+      <section className="home-section how-section">
+        <div className="section-heading">
+          <p className="eyebrow">Simple by design</p>
+          <h3>All the magic, none of the admin.</h3>
+          <p>Set the circle in motion in three calm, private steps.</p>
+        </div>
         <ol className="steps">
           {STEPS.map((step, i) => (
             <li className="step" key={step.title}>
+              <span className="step-number">0{i + 1}</span>
               <StepIcon>{step.icon}</StepIcon>
               <div>
-                <h3>
-                  {i + 1}. {step.title}
-                </h3>
+                <h3>{step.title}</h3>
                 <p>{step.text}</p>
               </div>
             </li>
@@ -69,14 +83,22 @@ export default function HomePage() {
         </ol>
       </section>
 
-      <section className="card">
-        <h3>Try the demo event</h3>
-        <p className="muted">
-          A friends group is already set up with wishlists and one not-allowed pair (Priya and Rohan).
-        </p>
-        <Link className="btn btn-ghost" to="/event/evt-friends-2026">
-          Open Friends Across Cities 2026
-        </Link>
+      <section className="trust-grid">
+        <article className="trust-card"><span className="trust-icon">⌁</span><h3>Private reveals</h3><p>Every match stays between you and the person you draw.</p></article>
+        <article className="trust-card"><span className="trust-icon">♡</span><h3>Thoughtful gifting</h3><p>Wishlists make every surprise feel personal, never guesswork.</p></article>
+        <article className="trust-card"><span className="trust-icon">✦</span><h3>Fair circles</h3><p>Smart exclusions keep couples, flatmates, and siblings apart.</p></article>
+      </section>
+
+      <section className="home-cta">
+        <div>
+          <p className="eyebrow">Ready when your people are</p>
+          <h3>Make this year’s exchange one to remember.</h3>
+          <p>Bring your circle together, wherever everyone happens to be.</p>
+        </div>
+        <div className="home-cta-actions">
+          <Link className="btn btn-primary" to="/create">Start a new circle</Link>
+          <Link className="text-link" to="/event/evt-friends-2026">Explore the demo <span aria-hidden="true">→</span></Link>
+        </div>
       </section>
     </>
   );

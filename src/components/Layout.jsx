@@ -40,18 +40,28 @@ export default function Layout({ children }) {
           </Link>
           <div className="user-chip">
             {user ? (
-              <>
-                <span>Signed in as {user.name || user.email}</span>
-                {!USE_FAKE ? (
-                  <button
-                    className="btn btn-ghost btn-small"
-                    type="button"
-                    onClick={() => signOut()}
-                  >
-                    Sign out
-                  </button>
-                ) : null}
-              </>
+              <details className="profile-menu">
+                <summary aria-label="Open profile menu">
+                  <span className="profile-avatar" aria-hidden="true">
+                    {(user.name || user.email || '?').slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="profile-copy">
+                    <small>Signed in as</small>
+                    <strong>{user.name || user.email}</strong>
+                  </span>
+                  <span className="chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div className="profile-popover">
+                  <span className="profile-email">{user.email || user.name}</span>
+                  {!USE_FAKE ? (
+                    <button className="profile-signout" type="button" onClick={() => signOut()}>
+                      Sign out
+                    </button>
+                  ) : (
+                    <span className="profile-demo">Demo mode</span>
+                  )}
+                </div>
+              </details>
             ) : (
               'Signing in…'
             )}
